@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import { indexingOn, siteUrl } from "@/lib/site";
 import "./globals.css";
+import { Snow } from "@/components/layout/Snow";
 
 // Headings only.
 const bricolage = Bricolage_Grotesque({
@@ -57,6 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to main content
         </a>
         {children}
+        <Snow />
       </body>
     </html>
   );
