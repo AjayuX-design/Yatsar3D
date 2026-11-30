@@ -8,7 +8,7 @@ import type { Money } from "@/lib/format/money";
 
 export const sampleStore = {
   // Placeholder. The real number is still an open decision.
-  whatsappNumber: "919999999999",
+  whatsappNumber: "919247955115",
   deliveryAreaText: "Message us your pincode and we will confirm delivery before you order.",
   // Confirmed by the shop. Must match the free shipping rate set in Shopify (minimum order price).
   freeDeliveryText: "Free delivery on orders above ₹1,500.",
