@@ -19,6 +19,8 @@ export function Footer({
   whatsappNumber,
   deliveryAreaText,
   responseHours,
+  ordersEmail,
+  helpEmail,
   businessLine,
   accountEnabled = false,
 }: {
@@ -26,6 +28,8 @@ export function Footer({
   whatsappNumber?: string;
   deliveryAreaText: string;
   responseHours: string;
+  ordersEmail?: string;
+  helpEmail?: string;
   businessLine: string;
   accountEnabled?: boolean;
 }) {
@@ -102,6 +106,22 @@ export function Footer({
             <h2 className="mb-2 t-label text-ink">Delivery and contact</h2>
             <p className="t-small text-ink">{deliveryAreaText}</p>
             <p className="t-small text-graphite">{responseHours}</p>
+            {ordersEmail && (
+              <p className="pt-2 t-small text-graphite">
+                Orders:{" "}
+                <a href={`mailto:${ordersEmail}`} className="text-ink underline-offset-[3px] hover:underline">
+                  {ordersEmail}
+                </a>
+              </p>
+            )}
+            {helpEmail && (
+              <p className="t-small text-graphite">
+                Help:{" "}
+                <a href={`mailto:${helpEmail}`} className="text-ink underline-offset-[3px] hover:underline">
+                  {helpEmail}
+                </a>
+              </p>
+            )}
           </div>
         </div>
 

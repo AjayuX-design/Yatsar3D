@@ -17,12 +17,15 @@ export const sampleStore = {
   // Placeholder wording. Shown only when there is a useful message.
   announcementText: "Free delivery above ₹1,500. Custom quotes on WhatsApp.",
   responseHours: "We reply between 10 am and 10 pm.",
+  // Customer email addresses shown in the footer.
+  ordersEmail: "orders@yatsar3d.com",
+  helpEmail: "hello@yatsar3d.com",
   mixedCartNote:
     "Your cart has ready to ship and made to order items. Made to order items take longer, so check the timing on each product.",
   // Placeholder. The real value is Shopify's checkoutUrl for the cart.
   checkoutUrl: "#checkout-handoff",
-  // City, address and GST details are still to be added. Empty hides the line.
-  businessLine: "",
+  // City shown at the bottom of the footer. Add GST details here when registered. Empty hides the line.
+  businessLine: "Hyderabad, Telangana",
 };
 
 // SAMPLE discount codes for testing the cart. The real ones live in Shopify.

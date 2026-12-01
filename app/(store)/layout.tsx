@@ -31,6 +31,8 @@ const footer = (collections: Collection[]) => (
     whatsappNumber={sampleStore.whatsappNumber}
     deliveryAreaText={sampleStore.deliveryAreaText}
     responseHours={sampleStore.responseHours}
+    ordersEmail={sampleStore.ordersEmail}
+    helpEmail={sampleStore.helpEmail}
     businessLine={sampleStore.businessLine}
     accountEnabled={accountEnabled()}
   />
