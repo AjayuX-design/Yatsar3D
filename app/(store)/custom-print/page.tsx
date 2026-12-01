@@ -79,7 +79,7 @@ export default async function CustomPrintPage() {
           )}
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:col-span-5 lg:self-start" aria-label="Reassurance and help">
+        <aside className="space-y-6 lg:sticky lg:top-[129px] lg:col-span-5 lg:self-start" aria-label="Reassurance and help">
           <div className="card p-4">
             <p className="t-label text-ink">Prefer to chat?</p>
             <p className="mt-1 t-small text-graphite">Message us on WhatsApp instead. {sampleStore.responseHours}</p>

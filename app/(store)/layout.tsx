@@ -62,10 +62,13 @@ async function CartSlot() {
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider mode={getSource() === "sample" ? "sample" : "shopify"}>
-      <AnnouncementBar text={sampleStore.announcementText} />
-      <Suspense fallback={header([])}>
-        <HeaderSlot />
-      </Suspense>
+      {/* Bar and header stay together at the top while scrolling. */}
+      <div className="sticky top-0 z-40">
+        <AnnouncementBar text={sampleStore.announcementText} />
+        <Suspense fallback={header([])}>
+          <HeaderSlot />
+        </Suspense>
+      </div>
       {children}
       <Suspense fallback={footer([])}>
         <FooterSlot />

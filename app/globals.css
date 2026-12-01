@@ -83,7 +83,7 @@
   html {
     color-scheme: light;
     /* Anchor links and focus never land under the sticky header. */
-    scroll-padding-top: 88px;
+    scroll-padding-top: 121px;
     scrollbar-color: color-mix(in srgb, var(--color-ink) 28%, transparent) transparent;
     -webkit-tap-highlight-color: color-mix(in srgb, var(--color-ink) 8%, transparent);
   }

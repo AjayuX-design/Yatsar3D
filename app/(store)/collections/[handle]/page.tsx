@@ -103,7 +103,7 @@ async function CollectionContent({
       <CategoryChips collections={categories} current={collection.handle} />
 
       {total > 0 && (
-        <div className="sticky top-14 z-20 -mx-4 mt-4 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:top-[72px] lg:-mx-8 lg:px-8">
+        <div className="sticky top-[89px] z-20 -mx-4 mt-4 flex items-center justify-between gap-3 border-b border-line bg-surface/95 px-4 py-2 backdrop-blur-md md:-mx-6 md:px-6 lg:top-[105px] lg:-mx-8 lg:px-8">
           <p className="whitespace-nowrap t-small text-graphite [font-variant-numeric:tabular-nums]" role="status">
             {count} {count === 1 ? "product" : "products"}
           </p>
