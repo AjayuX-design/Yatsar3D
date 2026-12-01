@@ -11,11 +11,11 @@ export const sampleStore = {
   whatsappNumber: "919247955115",
   deliveryAreaText: "Message us your pincode and we will confirm delivery before you order.",
   // Confirmed by the shop. Must match the free shipping rate set in Shopify (minimum order price).
-  freeDeliveryText: "Free delivery on orders above ₹1,500.",
+  freeDeliveryText: "Free delivery on orders above ₹999.",
   // The same minimum, as a number, for the cart progress bar.
-  freeDeliveryMin: 1500,
+  freeDeliveryMin: 999,
   // Placeholder wording. Shown only when there is a useful message.
-  announcementText: "Free delivery above ₹1,500. Custom quotes on WhatsApp.",
+  announcementText: "Free delivery above ₹999. Custom quotes on WhatsApp.",
   responseHours: "We reply between 10 am and 10 pm.",
   // Customer email addresses shown in the footer.
   ordersEmail: "orders@yatsar3d.com",
