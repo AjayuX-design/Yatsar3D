@@ -84,7 +84,7 @@ async function Categories() {
       <h2 id="categories" className="t-h2 text-ink">
         Shop by category
       </h2>
-      <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+      <ul className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:gap-4 xl:grid-cols-6">
         {collections.map((c, i) => {
           const n = collections.length;
           // On phones an odd last tile spans the full row. On tablets (3 columns) two sit under three.

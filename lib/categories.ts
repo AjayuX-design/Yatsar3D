@@ -1,6 +1,6 @@
 /*
-  The shop's five categories (Shopify collections):
-    Desk & Tech, Drawers & Storage, Home Essentials, Gifts, Custom Orders.
+  The shop's six categories (Shopify collections):
+    Desk & Tech, Drawers & Storage, Home Essentials, Gifts, Christmas Decoration, Custom Orders.
   Custom Orders is an enquiry, not a shelf of products, so it opens the
   custom print page instead of a collection page.
 */
@@ -44,6 +44,12 @@ export const defaultCategories: Collection[] = [
     handle: "gifts",
     title: "Gifts",
     description: "Small prints made to give, from fridge magnets to keepsakes.",
+    productHandles: [],
+  },
+  {
+    handle: "christmas-decoration",
+    title: "Christmas Decoration",
+    description: "Tree ornaments, table pieces and festive prints made for the season.",
     productHandles: [],
   },
   {

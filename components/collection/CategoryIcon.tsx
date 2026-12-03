@@ -1,4 +1,4 @@
-import { Archive, Box, Gift, House, LampDesk, LayoutGrid, Wrench } from "@/components/ui/Icons";
+import { Archive, Box, Gift, House, LampDesk, LayoutGrid, TreePine, Wrench } from "@/components/ui/Icons";
 
 /**
  * One icon per category, picked from the collection handle or title.
@@ -8,6 +8,7 @@ export function CategoryIcon({ handle, title, className }: { handle: string; tit
   const key = `${handle} ${title ?? ""}`.toLowerCase();
   const props = { className, "aria-hidden": true as const };
   if (handle === "all") return <LayoutGrid {...props} />;
+  if (/christmas|xmas/.test(key)) return <TreePine {...props} />;
   if (/custom|personali|enquir|bespoke/.test(key)) return <Wrench {...props} />;
   if (/drawer|storage|organi[sz]er|box/.test(key)) return <Archive {...props} />;
   if (/desk|tech|office|study|work|stationery/.test(key)) return <LampDesk {...props} />;

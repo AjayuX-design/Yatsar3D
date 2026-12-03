@@ -42,6 +42,7 @@ export {
   SlidersHorizontal,
   ShoppingBag,
   Tag,
+  TreePine,
   User,
   Truck,
   Wrench,
