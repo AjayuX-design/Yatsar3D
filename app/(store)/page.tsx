@@ -10,8 +10,18 @@ import { ArrowRight } from "@/components/ui/Icons";
 import { Button } from "@/components/ui/Button";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { HeroCarousel, type HeroSlide } from "@/components/home/HeroCarousel";
+import { christmasBanner, christmasOn } from "@/lib/site";
+import { percentOff } from "@/lib/format/discount";
+import { sampleStore } from "@/lib/sample-data";
 
-export const metadata: Metadata = { title: "Yatsar 3D" };
+// Search appearance: the Christmas wording is used only while the Christmas switch is on.
+export const metadata: Metadata = christmasOn()
+  ? {
+      title: { absolute: "Christmas Decor & 3D-Printed Gifts | Yatsar 3D" },
+      description:
+        "Shop 3D-printed Christmas decor: knitted-look trees, Santa, ornaments and personalised baubles. Christmas Season Sale on now. Free delivery above ₹999.",
+    }
+  : { title: "Yatsar 3D" };
 
 const section = "mt-16 lg:mt-24";
 
@@ -24,7 +34,9 @@ export default function HomePage() {
   return (
     <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-[1200px] px-4 pt-4 md:px-6 lg:px-8 lg:pt-8">
       {/* Hero: product banners */}
-      <h1 className="sr-only">Yatsar 3D, 3D-printed products for your desk and home</h1>
+      <h1 className="sr-only">
+        {christmasOn() ? "Yatsar 3D, 3D-printed Christmas decor and gifts for your home" : "Yatsar 3D, 3D-printed products for your desk and home"}
+      </h1>
       <Suspense fallback={<HeroSkeleton />}>
         <Hero />
       </Suspense>
@@ -127,7 +139,58 @@ async function Categories() {
 }
 
 /** Up to four product banners, from products that have a photo. */
+/** "Knitted-Look Santa Claus - Christmas Table Decor (4 cm)" becomes "Knitted-Look Santa Claus". */
+const bannerName = (title: string) => title.split(" - ")[0].replace(/\s*\([^)]*\)/g, "").trim();
+
+/** Christmas: one sale banner, then three Christmas products. Falls back to the usual banner if the collection is empty. */
+async function ChristmasHero() {
+  const [col, all] = await Promise.all([getCollection("christmas"), getProducts(8)]);
+  const pool = col.state === "ok" && col.data ? col.data.products : [];
+  const withPhoto = (list: typeof pool) => list.filter((p) => p.images[0]?.src);
+  const picked = christmasBanner.productHandles
+    .map((h) => pool.find((p) => p.handle === h))
+    .filter((p): p is (typeof pool)[number] => !!p && !!p.images[0]?.src);
+  // Not enough named ones: top up from the Christmas collection, then from the whole shop.
+  const extra = [...withPhoto(pool), ...(all.state === "ok" ? withPhoto(all.data) : [])].filter((p) => !picked.some((q) => q.handle === p.handle));
+  const products = [...picked, ...extra].slice(0, 3);
+  // "Up to N% off" uses the biggest real saving across the collection. No saving, no badge.
+  const best = Math.max(0, ...pool.flatMap((p) => p.variants.map((v) => percentOff(v.price, v.compareAt) ?? 0)));
+  const slides: HeroSlide[] = [
+    {
+      handle: "christmas-season",
+      title: christmasBanner.headline,
+      eyebrow: christmasBanner.eyebrow,
+      body: `Trees, ornaments and festive pieces for your home. Free delivery above ₹${sampleStore.freeDeliveryMin}.`,
+      badge: best >= 1 ? `Up to ${best}% off` : undefined,
+      href: christmasBanner.href,
+      cta: christmasBanner.cta,
+      // Colour taken from the photo itself, and the photo fades into it, so there is no seam.
+      tint: "bg-[#ecdfc9]",
+      image: { src: christmasBanner.image, alt: christmasBanner.imageAlt, fill: true, fade: "edge" },
+    },
+    ...products.map((p): HeroSlide => {
+      const live = p.variants.filter((v) => v.availableForSale);
+      const variants = [...(live.length ? live : p.variants)].sort((a, b) => Number(a.price.amount) - Number(b.price.amount));
+      const prices = variants.map((v) => v.price);
+      const img = p.images[0];
+      return {
+        handle: p.handle,
+        // Name only: no size or "- Table Decor (6 cm)" tail on a banner.
+        title: bannerName(p.title),
+        eyebrow: "Christmas Decor",
+        tint: "bg-[#f4f3ef]",
+        price: prices[0],
+        compareAt: variants[0].compareAt,
+        from: Number(prices[prices.length - 1].amount) > Number(prices[0].amount),
+        image: { src: img.src!, alt: img.alt, fade: "x" },
+      };
+    }),
+  ];
+  return <HeroCarousel slides={slides} />;
+}
+
 async function Hero() {
+  if (christmasOn()) return <ChristmasHero />;
   const r = await getProducts(8);
   const slides: HeroSlide[] = r.state === "ok" ? r.data.filter((p) => p.images[0]?.src).slice(0, 4).map((p) => {
     const live = p.variants.filter((v) => v.availableForSale);

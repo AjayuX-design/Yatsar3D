@@ -13,17 +13,45 @@ import type { Money } from "@/lib/format/money";
 export type HeroSlide = {
   handle: string;
   title: string;
-  price: Money;
+  /** Left out on a campaign banner, which has no single price. */
+  price?: Money;
   /** Shopify's higher "was" price, when the product is marked down. */
   compareAt?: Money | null;
   /** The price is a range, so it reads "From ...". */
-  from: boolean;
-  image?: { src: string; alt: string; onWhite?: boolean };
+  from?: boolean;
+  image?: {
+    src: string;
+    alt: string;
+    onWhite?: boolean;
+    /** Fill the frame and crop, for a banner photo with its own background. */
+    fill?: boolean;
+    /** Fade the photo into the banner colour: "x" fades the left and right edges, "edge" fades the side next to the text. */
+    fade?: "x" | "edge";
+  };
+  /** Campaign banner extras. Product banners leave these out. */
+  href?: string;
+  cta?: string;
+  eyebrow?: string;
+  body?: string;
+  /** A short claim pill, for example "Up to 33% off". Only pass a number that is true. */
+  badge?: string;
+  tint?: string;
 };
 
 // One soft tint per banner, from the palette.
 const tints = ["bg-mist", "bg-amber-tint", "bg-kiln/[0.08]", "bg-mist"];
 const SECONDS = 5;
+
+// Soft edges, so a photo whose background is a shade off the banner colour leaves no visible box.
+const fades = {
+  x: [
+    "[mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)] [-webkit-mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]",
+    "[mask-image:linear-gradient(to_bottom,transparent,black_6%,black_88%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,transparent,black_6%,black_88%,transparent)]",
+  ],
+  edge: [
+    "[mask-image:linear-gradient(to_bottom,black_88%,transparent)] [-webkit-mask-image:linear-gradient(to_bottom,black_88%,transparent)] md:[mask-image:linear-gradient(to_right,transparent,black_10%)] md:[-webkit-mask-image:linear-gradient(to_right,transparent,black_10%)]",
+  ],
+};
 
 const reducedQuery = "(prefers-reduced-motion: reduce)";
 const subscribeReduced = (cb: () => void) => {
@@ -78,7 +106,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   return (
     <section
       aria-roledescription="carousel"
-      aria-label="Featured products"
+      aria-label="Featured banners"
       onMouseEnter={() => setHold(true)}
       onMouseLeave={() => setHold(false)}
       onFocus={() => setHold(true)}
@@ -102,30 +130,42 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${slides.length}`}
             inert={i !== index ? true : undefined}
-            className={cn("grid w-full shrink-0 snap-center md:grid-cols-2", tints[i % tints.length])}
+            className={cn("grid w-full shrink-0 snap-center md:grid-cols-2", s.tint ?? tints[i % tints.length])}
           >
             <div className={cn("relative md:order-2 md:aspect-auto md:min-h-[440px] lg:min-h-[480px]", many ? "aspect-[5/4]" : "aspect-[4/3]")}>
-              <ImagePlaceholder
+              <div className="absolute inset-0">
+              {(s.image?.fade ? fades[s.image.fade] : []).reduceRight(
+                (child, c) => <div className={cn("absolute inset-0", c)}>{child}</div>,
+                <ImagePlaceholder
                 src={s.image?.src}
                 alt={s.image?.alt ?? s.title}
                 label="Photo coming soon"
-                priority={i === 0}
+                priority
                 onWhite={s.image?.onWhite}
                 sizes="(min-width: 1024px) 600px, 100vw"
-                whole
-              />
+                whole={!s.image?.fill}
+              />,
+              )}
+              </div>
             </div>
             <div className={cn("flex flex-col justify-center px-6 pt-6 md:order-1 md:px-10 md:py-12 lg:px-14", many ? "pb-14" : "pb-6")}>
               {/* The discount sits with the text, above the name, so it never floats over the photo. */}
-              {!s.from && percentOff(s.price, s.compareAt) !== null && (
+              {s.eyebrow && <p className="mb-3 t-label text-kiln-deep">{s.eyebrow}</p>}
+              {s.badge && (
+                <span className="mb-4 inline-flex h-8 items-center self-start rounded-pill bg-kiln-deep px-4 text-[14px] font-semibold leading-5 text-surface">
+                  {s.badge}
+                </span>
+              )}
+              {!s.badge && s.price && !s.from && percentOff(s.price, s.compareAt) !== null && (
                 <span className="mb-4 self-start">
                   <SaleBadge percent={percentOff(s.price, s.compareAt)!} size="lg" />
                 </span>
               )}
               <h2 className="line-clamp-3 text-balance t-display text-ink">{s.title}</h2>
-              <Price className="mt-4" size="l" from={s.from} price={s.price} compareAt={s.from ? null : s.compareAt} />
-              <Button href={`/products/${s.handle}`} block className="mt-6 sm:w-auto sm:self-start">
-                Shop now
+              {s.body && <p className="mt-3 max-w-[420px] t-body-l text-graphite">{s.body}</p>}
+              {s.price && <Price className="mt-4" size="l" from={!!s.from} price={s.price} compareAt={s.from ? null : s.compareAt} />}
+              <Button href={s.href ?? `/products/${s.handle}`} block className="mt-6 sm:w-auto sm:self-start">
+                {s.cta ?? "Shop now"}
               </Button>
             </div>
           </div>
