@@ -152,7 +152,7 @@ async function ChristmasHero() {
     .filter((p): p is (typeof pool)[number] => !!p && !!p.images[0]?.src);
   // Not enough named ones: top up from the Christmas collection, then from the whole shop.
   const extra = [...withPhoto(pool), ...(all.state === "ok" ? withPhoto(all.data) : [])].filter((p) => !picked.some((q) => q.handle === p.handle));
-  const products = [...picked, ...extra].slice(0, 3);
+  const products = [...picked, ...extra].slice(0, 2);
   // "Up to N% off" uses the biggest real saving across the collection. No saving, no badge.
   const best = Math.max(0, ...pool.flatMap((p) => p.variants.map((v) => percentOff(v.price, v.compareAt) ?? 0)));
   const slides: HeroSlide[] = [

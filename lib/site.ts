@@ -28,5 +28,5 @@ export const christmasBanner = {
   cta: "Shop Christmas Decor",
   href: "/collections/christmas",
   /** Three product banners after the main one, in this order, when they exist in the Christmas collection. */
-  productHandles: ["knitted-look-christmas-tree", "knitted-look-santa-claus", "editable-christmas-bauble"],
+  productHandles: ["knitted-look-christmas-tree", "knitted-look-santa-claus"],
 };
