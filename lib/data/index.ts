@@ -130,9 +130,18 @@ export async function getCollection(handle: string): Promise<Loaded<CollectionPa
     const d = defaultCategories.find((x) => x.handle === handle)!;
     return { state: "ok", data: { handle: d.handle, title: d.title, description: d.description, products: [] } };
   }
+  // A default category keeps the shop's own name, whatever the Shopify collection is called.
+  const d = defaultCategories.find((x) => x.handle === handle);
   return {
     state: "ok",
-    data: c ? { handle: c.handle, title: c.title, description: c.description, products: c.products.nodes.map(mapProduct) } : null,
+    data: c
+      ? {
+          handle: c.handle,
+          title: d?.title ?? c.title,
+          description: c.description || d?.description || "",
+          products: c.products.nodes.map(mapProduct),
+        }
+      : null,
   };
 }
 

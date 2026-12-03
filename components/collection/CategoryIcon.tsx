@@ -8,11 +8,11 @@ export function CategoryIcon({ handle, title, className }: { handle: string; tit
   const key = `${handle} ${title ?? ""}`.toLowerCase();
   const props = { className, "aria-hidden": true as const };
   if (handle === "all") return <LayoutGrid {...props} />;
-  if (/christmas|xmas/.test(key)) return <TreePine {...props} />;
+  if (/christmas|xmas|festive/.test(key)) return <TreePine {...props} />;
   if (/custom|personali|enquir|bespoke/.test(key)) return <Wrench {...props} />;
   if (/drawer|storage|organi[sz]er|box/.test(key)) return <Archive {...props} />;
   if (/desk|tech|office|study|work|stationery/.test(key)) return <LampDesk {...props} />;
   if (/home|living|decor|planter|kitchen|garden|fridge/.test(key)) return <House {...props} />;
-  if (/gift|festive|season/.test(key)) return <Gift {...props} />;
+  if (/gift|season/.test(key)) return <Gift {...props} />;
   return <Box {...props} />;
 }

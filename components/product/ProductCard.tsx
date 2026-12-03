@@ -76,8 +76,8 @@ export function ProductCard({
             onWhite={hero?.onWhite}
           />
         </div>
-        {/* Home (compact) shows only a discount or "Sold out". Elsewhere "Made to order" shows too. */}
-        <ImageBadges percent={soldOut ? null : off} status={compact && !soldOut ? undefined : status} />
+        {/* Cards show only a discount or "Sold out". "Made to order" is explained on the product page. */}
+        <ImageBadges percent={soldOut ? null : off} status={soldOut ? status : undefined} />
       </div>
       <div className="flex flex-1 flex-col px-1 pb-1 pt-3">
         <h3 className="line-clamp-2 text-[16px] font-semibold leading-5 text-ink">

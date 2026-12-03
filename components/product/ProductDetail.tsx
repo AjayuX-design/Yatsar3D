@@ -8,7 +8,7 @@ import type { Status } from "@/components/ui/Chip";
 import { percentOff } from "@/lib/format/discount";
 import { Price } from "@/components/ui/Price";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
-import { Check } from "@/components/ui/Icons";
+import { Check, Clock } from "@/components/ui/Icons";
 import { Stars } from "@/components/reviews/Stars";
 import { EnquiryCta } from "@/components/enquiry/EnquiryCta";
 import { FulfilmentBox } from "@/components/product/FulfilmentBox";
@@ -200,7 +200,7 @@ export function ProductDetail({ product, store, rating }: { product: Product; st
       <div className="md:grid md:grid-cols-2 md:items-start md:gap-8 lg:gap-12 xl:gap-16">
         <div>
           <div className="md:sticky md:top-[113px] lg:top-[129px]">
-            <ProductGallery images={product.images} focusSrc={variant?.imageSrc} title={product.title} percent={canBuy && variant ? percentOff(variant.price, variant.compareAt) : null} status={status} />
+            <ProductGallery images={product.images} focusSrc={variant?.imageSrc} title={product.title} percent={canBuy && variant ? percentOff(variant.price, variant.compareAt) : null} status={status === "sold-out" ? status : undefined} />
           </div>
         </div>
 
@@ -218,6 +218,17 @@ export function ProductDetail({ product, store, rating }: { product: Product; st
             <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
               {price}
             </div>
+            {status === "made-to-order" && (
+              <div className="mt-4 flex items-start gap-3 rounded-card border border-amber-dot/30 bg-amber-tint p-3">
+                <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-pill bg-surface text-amber-text">
+                  <Clock className="size-5" />
+                </span>
+                <p className="t-small text-amber-text">
+                  <span className="block font-semibold">Made to order</span>
+                  Printed fresh after you order{production ? `, ready in ${formatDays(production)}` : ""}.
+                </p>
+              </div>
+            )}
           </header>
 
           {/* One soft panel groups everything used to buy: options, quantity, button. */}

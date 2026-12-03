@@ -40,8 +40,8 @@ export const sampleCollections: Collection[] = [
     productHandles: ["fear-not-fridge-magnet"],
   },
   {
-    handle: "christmas-decoration",
-    title: "Christmas Decoration",
+    handle: "christmas",
+    title: "Christmas Decor",
     description: "Tree ornaments, table pieces and festive prints made for the season.",
     productHandles: [],
   },

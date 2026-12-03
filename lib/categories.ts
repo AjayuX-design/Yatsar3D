@@ -1,6 +1,6 @@
 /*
   The shop's six categories (Shopify collections):
-    Desk & Tech, Drawers & Storage, Home Essentials, Gifts, Christmas Decoration, Custom Orders.
+    Desk & Tech, Drawers & Storage, Home Essentials, Gifts, Christmas Decor, Custom Orders.
   Custom Orders is an enquiry, not a shelf of products, so it opens the
   custom print page instead of a collection page.
 */
@@ -19,7 +19,7 @@ export const categoryImage = (handle: string) =>
 /**
  * Always shown in the shop navigation, even before the Shopify collection exists
  * or while it is empty. When Shopify has a collection with the same handle, its
- * title and description win. Handles match what Shopify makes from the titles.
+ * description wins but the name here stays. Handles match what Shopify makes from the titles.
  */
 export const defaultCategories: Collection[] = [
   {
@@ -47,8 +47,8 @@ export const defaultCategories: Collection[] = [
     productHandles: [],
   },
   {
-    handle: "christmas-decoration",
-    title: "Christmas Decoration",
+    handle: "christmas",
+    title: "Christmas Decor",
     description: "Tree ornaments, table pieces and festive prints made for the season.",
     productHandles: [],
   },
@@ -67,7 +67,8 @@ export function mergeCategories(fromShopify: Collection[]): Collection[] {
   const byHandle = new Map(fromShopify.map((c) => [c.handle, c]));
   const defaults = defaultCategories.map((d) => {
     const s = byHandle.get(d.handle);
-    return s ? { ...d, ...s, description: s.description || d.description } : d;
+    // The shop's own name wins, so a Shopify title like "Christmas" still shows as "Christmas Decor".
+    return s ? { ...d, ...s, title: d.title, description: s.description || d.description } : d;
   });
   return [...defaults, ...fromShopify.filter((c) => !isDefaultCategory(c.handle))];
 }
