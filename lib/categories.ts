@@ -60,6 +60,14 @@ export const defaultCategories: Collection[] = [
   },
 ];
 
+/** Shopify product type that fills a category until its own collection exists. */
+export const categoryProductType: Record<string, string> = {
+  "desk-tech": "Desk & Office",
+  "drawers-storage": "Storage & Organisation",
+  "home-essentials": "Home Decor",
+  gifts: "Gifts",
+};
+
 export const isDefaultCategory = (handle: string) => defaultCategories.some((c) => c.handle === handle);
 
 /** Shopify collections merged onto the default categories. Extra Shopify collections follow. */

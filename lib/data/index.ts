@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import { isShopifyConfigured, shopifyFetch } from "@/lib/shopify/client";
 import { mapProduct, type ShopifyProduct } from "@/lib/shopify/mappers";
 import { COLLECTIONS, COLLECTION_BY_HANDLE, PRODUCTS, PRODUCT_BY_HANDLE } from "@/lib/shopify/queries";
-import { defaultCategories, isDefaultCategory, mergeCategories } from "@/lib/categories";
+import { categoryProductType, defaultCategories, isDefaultCategory, mergeCategories } from "@/lib/categories";
 import { sampleCollections } from "@/lib/sample-collections";
 import { sampleProducts } from "@/lib/sample-products";
 import type { Collection, Product } from "@/lib/types";
@@ -128,7 +128,17 @@ export async function getCollection(handle: string): Promise<Loaded<CollectionPa
   if (!c && isDefaultCategory(handle)) {
     // A planned category that has no Shopify collection yet: an empty shelf, not a 404.
     const d = defaultCategories.find((x) => x.handle === handle)!;
-    return { state: "ok", data: { handle: d.handle, title: d.title, description: d.description, products: [] } };
+    // Until the collection exists, fill the shelf from the product type set in Shopify.
+    const type = categoryProductType[handle];
+    let products: Product[] = [];
+    if (type) {
+      const t = await shopifyFetch<{ products: { nodes: ShopifyProduct[] } }>({
+        query: PRODUCTS,
+        variables: { first: 48, query: `product_type:'${type}'` },
+      });
+      if (t.ok) products = t.data.products.nodes.map(mapProduct);
+    }
+    return { state: "ok", data: { handle: d.handle, title: d.title, description: d.description, products } };
   }
   // A default category keeps the shop's own name, whatever the Shopify collection is called.
   const d = defaultCategories.find((x) => x.handle === handle);

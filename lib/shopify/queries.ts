@@ -45,8 +45,8 @@ export const PRODUCT_BY_HANDLE = `
 
 export const PRODUCTS = `
   ${PRODUCT_FIELDS}
-  query Products($first: Int!) {
-    products(first: $first) { nodes { ...ProductFields } }
+  query Products($first: Int!, $query: String) {
+    products(first: $first, query: $query) { nodes { ...ProductFields } }
   }
 `;
 
