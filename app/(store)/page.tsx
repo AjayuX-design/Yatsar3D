@@ -10,18 +10,60 @@ import { ArrowRight } from "@/components/ui/Icons";
 import { Button } from "@/components/ui/Button";
 import { ImagePlaceholder } from "@/components/ui/ImagePlaceholder";
 import { HeroCarousel, type HeroSlide } from "@/components/home/HeroCarousel";
-import { christmasBanner, christmasOn } from "@/lib/site";
+import { christmasBanner, christmasOn, siteUrl } from "@/lib/site";
 import { percentOff } from "@/lib/format/discount";
 import { sampleStore } from "@/lib/sample-data";
 
-// Search appearance: the Christmas wording is used only while the Christmas switch is on.
-export const metadata: Metadata = christmasOn()
-  ? {
-      title: { absolute: "Christmas Decor & 3D-Printed Gifts | Yatsar 3D" },
-      description:
-        "Shop 3D-printed Christmas decor: knitted-look trees, Santa, ornaments and personalised baubles. Christmas Season Sale on now. Free delivery above ₹999.",
-    }
-  : { title: "Yatsar 3D" };
+// Search appearance: brand name first, so a search for "Yatsar 3D" shows this page. Christmas wording only while the switch is on.
+const brandDescription =
+  "Yatsar 3D is a Hyderabad 3D-printing studio. Shop 3D-printed desk stands, home organisers, storage boxes and gifts, or order a custom print made for you. Delivery across India, free above ₹999.";
+export const metadata: Metadata = {
+  title: {
+    absolute: christmasOn()
+      ? "Yatsar 3D | 3D-Printed Christmas Decor, Gifts and Home Products"
+      : "Yatsar 3D | 3D-Printed Products for Your Desk, Home and Gifts",
+  },
+  description: christmasOn()
+    ? "Yatsar 3D, Hyderabad. Shop 3D-printed Christmas decor: knitted-look trees, Santa and personalised baubles, plus desk and home products. Free delivery above ₹999."
+    : brandDescription,
+  alternates: { canonical: "/" },
+  openGraph: { url: "/", title: "Yatsar 3D | 3D-Printed Products Made in Hyderabad", description: brandDescription },
+};
+
+/** Tells Google who the business is and that the site has search. */
+function homeJsonLd() {
+  const url = siteUrl();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${url}/#organization`,
+        name: "Yatsar 3D",
+        alternateName: ["Yatsar3D", "Yatsar 3D Printing"],
+        url,
+        logo: `${url}/brand/yatsar3d-profile-white-2000.png`,
+        description: brandDescription,
+        slogan: "From idea to reality, 3D printed.",
+        email: sampleStore.helpEmail,
+        areaServed: { "@type": "Country", name: "India" },
+        address: { "@type": "PostalAddress", addressLocality: "Hyderabad", addressRegion: "Telangana", addressCountry: "IN" },
+        contactPoint: [
+          { "@type": "ContactPoint", contactType: "customer support", email: sampleStore.helpEmail, areaServed: "IN" },
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${url}/#website`,
+        url,
+        name: "Yatsar 3D",
+        inLanguage: "en-IN",
+        publisher: { "@id": `${url}/#organization` },
+        potentialAction: { "@type": "SearchAction", target: `${url}/search?q={search_term_string}`, "query-input": "required name=search_term_string" },
+      },
+    ],
+  };
+}
 
 const section = "mt-16 lg:mt-24";
 
@@ -33,6 +75,7 @@ const section = "mt-16 lg:mt-24";
 export default function HomePage() {
   return (
     <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-[1200px] px-4 pt-4 md:px-6 lg:px-8 lg:pt-8">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd()).replace(/</g, "\\u003c") }} />
       {/* Hero: product banners */}
       <h1 className="sr-only">
         {christmasOn() ? "Yatsar 3D, 3D-printed Christmas decor and gifts for your home" : "Yatsar 3D, 3D-printed products for your desk and home"}
