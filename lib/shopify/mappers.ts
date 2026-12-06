@@ -49,6 +49,7 @@ export type ShopifyProduct = {
   title: string;
   descriptionHtml: string;
   publishedAt: string;
+  tags?: string[];
   options: { name: string; values: string[] }[];
   variants: { nodes: ShopifyVariant[] };
   media: { nodes: Array<{ image?: { url: string; altText: string | null } | null }> };
@@ -142,6 +143,7 @@ export function mapProduct(p: ShopifyProduct): Product {
     handle: p.handle,
     title: p.title,
     publishedAt: p.publishedAt,
+    isBundle: !!p.tags?.includes("bundle"),
     paragraphs: htmlToParagraphs(p.descriptionHtml),
     fulfilment,
     productionDays: days(meta.get("production_days_min"), meta.get("production_days_max")),

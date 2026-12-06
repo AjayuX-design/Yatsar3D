@@ -14,9 +14,10 @@ export const isSortKey = (v: unknown): v is SortKey => sortOptions.some((o) => o
 const lowestPrice = (p: Product) =>
   Math.min(...p.variants.map((v) => Number(v.price.amount)));
 
-/** Featured keeps the collection's own order. Returns a new array. */
+/** Featured keeps the collection's own order, with bundles first. Returns a new array. */
 export function sortProducts(products: Product[], key: SortKey) {
   const list = [...products];
+  if (key === "featured") list.sort((a, b) => Number(!!b.isBundle) - Number(!!a.isBundle)); // stable: keeps order inside each group
   if (key === "newest") list.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
   if (key === "price-asc") list.sort((a, b) => lowestPrice(a) - lowestPrice(b));
   if (key === "price-desc") list.sort((a, b) => lowestPrice(b) - lowestPrice(a));

@@ -13,6 +13,7 @@ const PRODUCT_FIELDS = `
     title
     descriptionHtml
     publishedAt
+    tags
     options { name values }
     variants(first: 100) {
       nodes {

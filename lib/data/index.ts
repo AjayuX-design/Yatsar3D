@@ -105,7 +105,7 @@ export async function getCollection(handle: string): Promise<Loaded<CollectionPa
   }
   const r = await shopifyFetch<{
     collection: { handle: string; title: string; description: string; products: { nodes: ShopifyProduct[] } } | null;
-  }>({ query: COLLECTION_BY_HANDLE, variables: { handle, first: 48 } });
+  }>({ query: COLLECTION_BY_HANDLE, variables: { handle, first: 120 } });
   if (!r.ok) {
     cacheLife("seconds");
     return fail(`collection ${handle}`, r.error);
@@ -114,7 +114,7 @@ export async function getCollection(handle: string): Promise<Loaded<CollectionPa
   const c = r.data.collection;
   if (!c && handle === "all") {
     // No collection called "all" in Shopify: show every product instead.
-    const all = await shopifyFetch<{ products: { nodes: ShopifyProduct[] } }>({ query: PRODUCTS, variables: { first: 48 } });
+    const all = await shopifyFetch<{ products: { nodes: ShopifyProduct[] } }>({ query: PRODUCTS, variables: { first: 120 } });
     if (!all.ok) return fail("all products", all.error);
     return {
       state: "ok",
@@ -135,7 +135,7 @@ export async function getCollection(handle: string): Promise<Loaded<CollectionPa
     if (type) {
       const t = await shopifyFetch<{ products: { nodes: ShopifyProduct[] } }>({
         query: PRODUCTS,
-        variables: { first: 48, query: `product_type:'${type}'` },
+        variables: { first: 120, query: `product_type:'${type}'` },
       });
       if (t.ok) products = t.data.products.nodes.map(mapProduct);
     }

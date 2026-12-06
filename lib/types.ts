@@ -51,6 +51,8 @@ export type Product = {
   title: string;
   /** ISO date, for the Newest sort. */
   publishedAt?: string;
+  /** Tagged "bundle" in Shopify. Bundles are listed before single items. */
+  isBundle?: boolean;
   paragraphs: string[];
   fulfilment: Fulfilment;
   productionDays?: Days;
