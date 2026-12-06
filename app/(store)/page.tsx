@@ -84,11 +84,11 @@ export default function HomePage() {
         <Hero />
       </Suspense>
 
-      {/* Featured: products first */}
+      {/* Bundles: products tagged "bundle" in Shopify, else the first products */}
       <section className={section} aria-labelledby="featured">
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="featured" className="t-h2 text-ink">
-            Featured
+            Bundles and sets
           </h2>
           <Link href="/collections/all" className="inline-flex min-h-11 items-center t-label text-kiln-deep underline underline-offset-[3px] hover:no-underline">
             View all
@@ -271,7 +271,8 @@ function HeroSkeleton() {
 
 /** Four products from the store. Loading, empty and error states included. */
 async function Featured() {
-  const r = await getProducts(4);
+  const bundles = await getProducts(4, "tag:bundle");
+  const r = bundles.state === "ok" && bundles.data.length > 0 ? bundles : await getProducts(4);
   if (r.state === "error") {
     return (
       <StatePanel tone="error" title="Products could not be loaded" className="mt-6" action={<Button href="/" variant="secondary">Try again</Button>}>

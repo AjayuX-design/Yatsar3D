@@ -66,7 +66,8 @@ export async function getProduct(handle: string): Promise<Loaded<Product | null>
   return { state: "ok", data: r.data.product ? mapProduct(r.data.product) : null };
 }
 
-export async function getProducts(first = 24): Promise<Loaded<Product[]>> {
+/** `query` is a Shopify product search, for example "tag:bundle". */
+export async function getProducts(first = 24, query?: string): Promise<Loaded<Product[]>> {
   "use cache";
   const source = getSource();
   if (source === "blocked") {
@@ -77,7 +78,7 @@ export async function getProducts(first = 24): Promise<Loaded<Product[]>> {
     cacheLife("minutes");
     return { state: "ok", data: sampleProducts.slice(0, first) };
   }
-  const r = await shopifyFetch<{ products: { nodes: ShopifyProduct[] } }>({ query: PRODUCTS, variables: { first } });
+  const r = await shopifyFetch<{ products: { nodes: ShopifyProduct[] } }>({ query: PRODUCTS, variables: { first, query } });
   if (!r.ok) {
     cacheLife("seconds");
     return fail("products", r.error);
