@@ -17,10 +17,12 @@ const CART_FIELDS = `
       totalAmount { amount currencyCode }
     }
     discountCodes { code applicable }
+    discountAllocations { discountedAmount { amount } }
     lines(first: 50) {
       nodes {
         id
         quantity
+        discountAllocations { discountedAmount { amount } }
         merchandise {
           ... on ProductVariant {
             id
@@ -81,10 +83,12 @@ export type ShopifyCart = {
   totalQuantity: number;
   cost: { subtotalAmount: Money; totalAmount: Money };
   discountCodes: { code: string; applicable: boolean }[];
+  discountAllocations?: { discountedAmount: Money }[];
   lines: {
     nodes: {
       id: string;
       quantity: number;
+      discountAllocations?: { discountedAmount: Money }[];
       merchandise: {
         id: string;
         title: string;
@@ -141,10 +145,18 @@ export function mapCart(cart: ShopifyCart): CartView {
     ];
   });
 
-  // Subtotal before discounts is price x quantity. The total is Shopify's own.
+  // Subtotal before discounts is price x quantity. The total is the goods value after discounts.
+  // Shopify's own totalAmount also adds the estimated delivery charge once an address is set,
+  // so it is not used: the free-delivery bar and "Estimated total" must count products only.
   const full = lines.reduce((sum, l) => sum + Number(l.price.amount) * l.quantity, 0);
-  const total = num(cart.cost.totalAmount);
-  const discount = Math.max(0, Math.round((full - total) * 100) / 100);
+  const discount =
+    Math.round(
+      [...(cart.discountAllocations ?? []), ...cart.lines.nodes.flatMap((l) => l.discountAllocations ?? [])].reduce(
+        (sum, a) => sum + num(a.discountedAmount),
+        0,
+      ) * 100,
+    ) / 100;
+  const total = Math.max(0, Math.round((full - discount) * 100) / 100);
   const applied = cart.discountCodes.find((d) => d.applicable)?.code ?? null;
 
   return {
