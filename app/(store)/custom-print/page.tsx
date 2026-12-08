@@ -4,7 +4,8 @@ import { EnquiryCta } from "@/components/enquiry/EnquiryCta";
 import { WhatsAppButton } from "@/components/enquiry/WhatsAppButton";
 import { Accordion } from "@/components/ui/Accordion";
 import { Breadcrumb } from "@/components/ui/Breadcrumb";
-import { Archive, Briefcase, Lightbulb, PackageCheck, PenLine, ReceiptText, Send } from "@/components/ui/Icons";
+import { Archive, Briefcase, FileUp, Lightbulb, PackageCheck, PenLine, ReceiptText, Send } from "@/components/ui/Icons";
+import { isPrintFileUploadReady } from "@/lib/custom-orders/request";
 import { isCustomOrderFormReady } from "@/app/(store)/custom-print/actions";
 import { customFaq, customOptions, nextSteps } from "@/lib/custom-orders";
 import { sampleStore } from "@/lib/sample-data";
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   description: "Custom-fit drawers, personalised prints and business orders. We send a quote before you pay.",
 };
 
-const icons = { drawer: Archive, personalise: PenLine, business: Briefcase, other: Lightbulb } as const;
+const icons = { printfile: FileUp, drawer: Archive, personalise: PenLine, business: Briefcase, other: Lightbulb } as const;
 const stepIcons = { send: Send, quote: ReceiptText, approve: PackageCheck } as const;
 
 /*
@@ -25,6 +26,7 @@ const stepIcons = { send: Send, quote: ReceiptText, approve: PackageCheck } as c
 */
 export default async function CustomPrintPage() {
   const formReady = await isCustomOrderFormReady();
+  const fileUpload = isPrintFileUploadReady();
   return (
     <main id="main" tabIndex={-1} className="outline-none mx-auto w-full max-w-[1200px] px-4 pb-8 pt-2 md:px-6 lg:px-8">
       <Breadcrumb items={[{ label: "Home", href: "/" }, { label: "Custom orders" }]} />
@@ -34,12 +36,25 @@ export default async function CustomPrintPage() {
         <p className="mt-3 t-body-l text-graphite">Tell us what you need. We send you a price. You pay only if you like it.</p>
       </header>
 
+      <a
+        href={formReady && fileUpload ? "/custom-print?type=printfile#custom-form" : "#custom-form"}
+        className="mt-6 flex items-center gap-4 rounded-card border border-line bg-mist p-4 transition-colors hover:border-graphite/50 md:p-5"
+      >
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-pill bg-surface text-kiln-deep">
+          <FileUp className="size-6" />
+        </span>
+        <span>
+          <span className="block t-label text-ink">Have a file or a picture? We will print it.</span>
+          <span className="mt-1 block t-small text-graphite">Upload a 3D file (STL, 3MF, OBJ, STEP) or a JPG or PNG picture. We print it and send it to you.</span>
+        </span>
+      </a>
+
       <ol aria-label="How it works" className="mt-8 grid sm:grid-cols-3 sm:gap-3 max-sm:divide-y max-sm:divide-line max-sm:rounded-card max-sm:bg-mist">
         {nextSteps.map((s, i) => {
           const Icon = stepIcons[s.icon];
           return (
             <li key={s.title} className="flex items-start gap-4 p-4 sm:rounded-card sm:bg-mist">
-              <span aria-hidden="true" className="hidden size-10 shrink-0 place-items-center rounded-pill bg-kiln/10 text-kiln-deep sm:grid">
+              <span aria-hidden="true" className="hidden size-10 shrink-0 place-items-center rounded-pill bg-surface text-kiln-deep sm:grid">
                 <Icon className="size-5" />
               </span>
               <div>
@@ -55,10 +70,10 @@ export default async function CustomPrintPage() {
       </ol>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-12">
-        <div className="lg:col-span-7">
+        <div id="custom-form" className="scroll-mt-32 lg:col-span-7">
           {formReady ? (
             <div className="flex h-full flex-col card p-5 md:p-8">
-              <CustomOrderForm whatsappNumber={sampleStore.whatsappNumber} />
+              <CustomOrderForm whatsappNumber={sampleStore.whatsappNumber} fileUpload={fileUpload} />
             </div>
           ) : (
             <ul className="grid gap-3">

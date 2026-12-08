@@ -20,6 +20,9 @@ export function productEnquiryMessage(p: {
 }
 
 // Custom order messages. Blanks are for the buyer to fill.
+export const printFileEnquiryMessage =
+  "Hi Yatsar 3D, I have a 3D print file I'd like printed. I'll send the file here. Colour: __ Quantity: __ City: __";
+
 export const drawerEnquiryMessage =
   "Hi Yatsar 3D, I'd like a custom-fit drawer organiser. Inside size (length x width x depth in mm): __ What it will hold: __ Colour: __ Quantity: __ City: __";
 

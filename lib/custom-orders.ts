@@ -1,4 +1,4 @@
-import { businessEnquiryMessage, drawerEnquiryMessage, generalEnquiryMessage, personalisedEnquiryMessage } from "@/lib/whatsapp";
+import { businessEnquiryMessage, printFileEnquiryMessage, drawerEnquiryMessage, generalEnquiryMessage, personalisedEnquiryMessage } from "@/lib/whatsapp";
 
 /*
   Custom orders content. WhatsApp-first: the shopper messages us, we reply with a
@@ -16,6 +16,14 @@ export const customSteps = [
 ];
 
 export const customOptions = [
+  {
+    id: "printfile",
+    title: "Print my file",
+    text: "Have a 3D file or a picture ready? Send it to us. We print a 3D file exactly as it is, and turn a picture into a 3D design first.",
+    icon: "printfile",
+    message: printFileEnquiryMessage,
+    cta: "Send your file on WhatsApp",
+  },
   {
     id: "drawers",
     title: "Custom-fit drawers",
@@ -51,6 +59,11 @@ export const customOptions = [
 ] as const;
 
 export const customFaq = [
+  {
+    id: "file",
+    title: "I have my own 3D file or a picture. Can you print it?",
+    content: "Yes. Choose \"Print my file\" and upload an STL, 3MF, OBJ or STEP file, or a JPG or PNG picture, up to 100 MB. We check it, and send you a price and timing before you pay anything. A 3D file is printed exactly as it is. A picture or logo is first turned into a 3D design, so tell us what you want made. Please upload only files you made or have the right to print.",
+  },
   {
     id: "price",
     title: "How much will it cost?",

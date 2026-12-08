@@ -1,21 +1,27 @@
 "use client";
 
+import { upload } from "@vercel/blob/client";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { submitCustomOrder, type CustomOrderState } from "@/app/(store)/custom-print/actions";
 import { WhatsAppButton } from "@/components/enquiry/WhatsAppButton";
 import { Button } from "@/components/ui/Button";
-import { Archive, ArrowLeft, ArrowRight, Briefcase, Camera, Check, Copy, Pencil, PenLine, Send, ShieldCheck, X, Lightbulb } from "@/components/ui/Icons";
+import { Archive, ArrowLeft, ArrowRight, Briefcase, Camera, Check, Copy, FileUp, Pencil, PenLine, Send, ShieldCheck, X, Lightbulb } from "@/components/ui/Icons";
 import { cn } from "@/lib/cn";
 import {
   MAX_PHOTOS,
   MAX_PHOTO_BYTES,
+  MAX_PRINT_FILE_BYTES,
+  PRINT_COLOURS,
+  PRINT_FILE_EXTENSIONS,
   REQUEST_TYPES,
+  isImageFileName,
+  isPrintFileName,
   readFields,
   validateFields,
   type RequestType,
 } from "@/lib/custom-orders/request";
 
-const typeIcons: Record<RequestType, typeof Archive> = { drawers: Archive, personalised: PenLine, business: Briefcase, other: Lightbulb };
+const typeIcons: Record<RequestType, typeof Archive> = { printfile: FileUp, drawers: Archive, personalised: PenLine, business: Briefcase, other: Lightbulb };
 
 type Photo = { file: File; url: string };
 
@@ -50,10 +56,13 @@ const missingLabels: Record<string, string> = {
   phone: "a phone number",
   city: "your city",
   email: "a valid email",
+  fileUrl: "your print file",
+  colour: "a colour",
+  consent: "the file confirmation",
 };
 
 /** Which step each missing item belongs to. */
-const stepOf: Record<string, 1 | 2 | 3> = { type: 1, size: 2, details: 2, name: 3, phone: 3, city: 3, email: 3 };
+const stepOf: Record<string, 1 | 2 | 3> = { type: 1, size: 2, details: 2, name: 3, phone: 3, city: 3, email: 3, fileUrl: 2, colour: 2, consent: 2 };
 
 const input =
   "h-12 w-full rounded-ctl border bg-surface px-3 text-[16px] text-ink placeholder:text-hint aria-[invalid=true]:border-error border-field";
@@ -66,33 +75,40 @@ const steps = [
 
 /** Words and colours for each choice, so each one is recognisable at a glance. */
 const typeCopy: Record<RequestType, { short: string; example: string; detailsLabel: string; placeholder: string; tint: string }> = {
+  printfile: {
+    short: "Upload your 3D file or a picture. We print it for you.",
+    example: "an STL or 3MF file, or a JPG or PNG picture or logo",
+    detailsLabel: "Anything we should know?",
+    placeholder: "For example: print it upright, or the size you need",
+    tint: "bg-mist text-kiln-deep",
+  },
   drawers: {
     short: "Made to your drawer's exact size",
     example: "a cutlery tray, a makeup drawer, a desk drawer",
     detailsLabel: "What will it hold?",
     placeholder: "For example: cutlery, three sections, matte black",
-    tint: "bg-kiln/10 text-kiln-deep",
+    tint: "bg-mist text-kiln-deep",
   },
   personalised: {
     short: "Names, dates, logos or messages",
     example: "a birthday magnet, a name plate, a wedding favour",
     detailsLabel: "What should we print, and on what?",
     placeholder: "For example: the name Asha on a fridge magnet, plum colour",
-    tint: "bg-kiln/10 text-kiln-deep",
+    tint: "bg-mist text-kiln-deep",
   },
   other: {
     short: "Any other idea you have",
     example: "a gift, a spare part, a model from a photo",
     detailsLabel: "What would you like us to make?",
     placeholder: "Describe your idea. Add the size and colour if you know them. A photo or sketch helps.",
-    tint: "bg-kiln/10 text-kiln-deep",
+    tint: "bg-mist text-kiln-deep",
   },
   business: {
     short: "Branded items and bulk orders",
     example: "desk items with your logo, staff gifts, shop displays",
     detailsLabel: "What do you need?",
     placeholder: "For example: 50 desk organisers with our logo",
-    tint: "bg-kiln/10 text-kiln-deep",
+    tint: "bg-mist text-kiln-deep",
   },
 };
 
@@ -199,14 +215,15 @@ function Progress({ step }: { step: number }) {
 }
 
 /** Remounts the form to start again, so a second request begins from a clean slate. */
-export function CustomOrderForm({ whatsappNumber }: { whatsappNumber?: string }) {
+export function CustomOrderForm({ whatsappNumber, fileUpload = false }: { whatsappNumber?: string; fileUpload?: boolean }) {
   const [round, setRound] = useState(0);
-  return <CustomOrderFormInner key={round} whatsappNumber={whatsappNumber} onReset={() => setRound((r) => r + 1)} />;
+  return <CustomOrderFormInner key={round} whatsappNumber={whatsappNumber} fileUpload={fileUpload} onReset={() => setRound((r) => r + 1)} />;
 }
 
-type Sent = { typeLabel: string; size?: string; photos: number; city: string; phone: string; quantity?: string };
+type Sent = { typeLabel: string; size?: string; photos: number; city: string; phone: string; quantity?: string; file?: string; colour?: string };
+type PrintFile = { name: string; url: string };
 
-function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: string; onReset: () => void }) {
+function CustomOrderFormInner({ whatsappNumber, fileUpload, onReset }: { whatsappNumber?: string; fileUpload: boolean; onReset: () => void }) {
   const uid = useId();
   const [sent, setSent] = useState<Sent | null>(null);
   const [copied, setCopied] = useState(false);
@@ -214,6 +231,10 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   const [type, setType] = useState<RequestType | "">("");
+  const [printFile, setPrintFile] = useState<PrintFile | null>(null);
+  const [uploading, setUploading] = useState<number | null>(null);
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const printInput = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [dims, setDims] = useState({ l: "", w: "", d: "" });
   const [unit, setUnit] = useState<"cm" | "mm" | "in">("cm");
@@ -240,15 +261,24 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
     const list: string[] = [];
     if (errors.type) list.push("type");
     if (type === "drawers" && !sizeOk) list.push("size");
+    if (type === "printfile") {
+      if (uploading !== null) list.push("fileUrl");
+      else for (const k of ["fileUrl", "colour", "consent"] as const) if (errors[k]) list.push(k);
+    }
     if (errors.details) list.push("details");
     for (const k of ["name", "phone", "city", "email"] as const) if (errors[k]) list.push(k);
     setMissing(list);
   };
 
+  // The "Have a file?" banner links here with ?type=printfile, which opens that choice.
+  useEffect(() => {
+    if (fileUpload && new URLSearchParams(window.location.search).get("type") === "printfile") setType("printfile");
+  }, [fileUpload]);
+
   useEffect(() => {
     check();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, type, dims]);
+  }, [state, type, dims, printFile, uploading]);
 
   // When the server sends back an error, jump to the first step that has a problem.
   // Done while drawing (React's pattern for state that follows other state), not in an effect.
@@ -295,12 +325,36 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
     if (fileInput.current) fileInput.current.value = "";
   };
 
+  const addPrintFile = async (list: FileList | null) => {
+    const file = list?.[0];
+    if (printInput.current) printInput.current.value = "";
+    if (!file) return;
+    setFileNote(null);
+    if (!isPrintFileName(file.name)) return setFileNote(`Use a ${PRINT_FILE_EXTENSIONS.join(", ")} file.`);
+    if (file.size > MAX_PRINT_FILE_BYTES) return setFileNote("That file is over 100 MB. Please send it to us on WhatsApp instead.");
+    setUploading(0);
+    try {
+      const blob = await upload(`print-files/${file.name.replace(/[^\w.\-]+/g, "-")}`, file, {
+        access: "public",
+        handleUploadUrl: "/api/print-file",
+        multipart: file.size > 8 * 1024 * 1024,
+        onUploadProgress: (p) => setUploading(Math.round(p.percentage)),
+      });
+      setPrintFile({ name: file.name, url: blob.url });
+    } catch {
+      setFileNote("The upload did not finish. Check your connection and try again, or send the file on WhatsApp.");
+    }
+    setUploading(null);
+  };
+
   if (state.status === "ok") {
     const rows: Array<[string, string]> = sent
       ? ([
           ["You asked for", sent.typeLabel],
           sent.size ? ["Drawer size", sent.size] : null,
           sent.quantity ? ["How many", sent.quantity] : null,
+          sent.file ? ["Your file", sent.file] : null,
+          sent.colour ? ["Colour", sent.colour] : null,
           sent.photos ? ["Photos", `${sent.photos} attached`] : null,
           ["City", sent.city],
           ["We will contact", sent.phone],
@@ -391,6 +445,8 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
           size: type === "drawers" && sizeOk ? sizeText : undefined,
           quantity: String(fd.get("quantity") ?? "").trim() || undefined,
           photos: photos.length,
+          file: type === "printfile" ? printFile?.name : undefined,
+          colour: type === "printfile" ? String(fd.get("colour") ?? "") || undefined : undefined,
           city: String(fd.get("city") ?? "").trim(),
           phone: String(fd.get("phone") ?? "").trim(),
         });
@@ -428,7 +484,7 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
         <fieldset>
           <legend className="sr-only">What do you need? (required)</legend>
           <div className="grid auto-rows-fr gap-3 sm:grid-cols-2">
-            {REQUEST_TYPES.map((t) => {
+            {REQUEST_TYPES.filter((t) => t.key !== "printfile" || fileUpload).map((t) => {
               const Icon = typeIcons[t.key];
               const selected = type === t.key;
               return (
@@ -531,7 +587,84 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
               </Field>
             )}
 
-            <Field id={`${uid}-details`} label={copy.detailsLabel} required error={err?.details}>
+            {type === "printfile" && (
+              <div className="space-y-5">
+                <div>
+                  <p className="mb-2 t-label text-ink">Your print file<Star /></p>
+                  <input type="hidden" name="fileUrl" value={printFile?.url ?? ""} />
+                  <input type="hidden" name="fileName" value={printFile?.name ?? ""} />
+                  {printFile ? (
+                    <div className="flex items-center justify-between gap-3 rounded-card bg-mist p-4">
+                      <span className="flex min-w-0 items-center gap-3">
+                        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-pill bg-moss-tint text-moss">
+                          <Check className="size-5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate t-label text-ink">{printFile.name}</span>
+                          <span className="block t-small text-graphite">Uploaded</span>
+                        </span>
+                      </span>
+                      <button type="button" onClick={() => setPrintFile(null)} className="inline-flex min-h-11 shrink-0 items-center t-label text-ink underline underline-offset-[3px]">
+                        Change
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <input ref={printInput} id={`${uid}-printfile`} type="file" accept={PRINT_FILE_EXTENSIONS.join(",")} className="peer sr-only" disabled={uploading !== null} onChange={(e) => void addPrintFile(e.target.files)} />
+                      <label
+                        htmlFor={`${uid}-printfile`}
+                        className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-card border border-dashed border-field bg-mist p-6 text-center hover:border-kiln hover:bg-surface peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-kiln"
+                      >
+                        <span aria-hidden="true" className="mb-1 grid size-12 place-items-center rounded-pill bg-surface text-kiln-deep"><FileUp className="size-6" /></span>
+                        <span className="t-label text-ink">{uploading !== null ? `Uploading… ${uploading}%` : "Choose your file"}</span>
+                        <span className="t-small text-graphite">STL, 3MF, OBJ, STEP, JPG or PNG, up to 100 MB</span>
+                      </label>
+                      {uploading !== null && (
+                        <div role="progressbar" aria-label="Upload progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploading} className="mt-3 h-1.5 overflow-hidden rounded-pill bg-line">
+                          <div className="h-full rounded-pill bg-kiln transition-[width] duration-150" style={{ width: `${uploading}%` }} />
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {printFile && isImageFileName(printFile.name) && (
+                    <p className="mt-2 t-small text-graphite">
+                      This is a picture, so we turn it into a 3D design first. Tell us below what you want made, for example a keychain, a name plate or a photo lamp. Design time can add to the price. We confirm the design and price before printing.
+                    </p>
+                  )}
+                  <p className="mt-2 t-small text-error" role={fileNote ? "alert" : undefined}>
+                    {fileNote}
+                  </p>
+                </div>
+
+                <Field id={`${uid}-colour`} label="Colour" required error={err?.colour}>
+                  <select id={`${uid}-colour`} name="colour" defaultValue={values?.colour ?? ""} aria-required="true" className={input}>
+                    <option value="" disabled>
+                      Choose a colour
+                    </option>
+                    {PRINT_COLOURS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+
+                <label className="flex cursor-pointer items-start gap-3 rounded-card bg-mist p-4">
+                  <input type="checkbox" name="consent" value="yes" className="mt-1 size-5 shrink-0 accent-kiln" />
+                  <span className="t-small text-ink">
+                    I confirm this file or picture is mine, or I have the right to have it printed.<Star />
+                    <span className="mt-1 block text-graphite">We print a 3D file exactly as it is. We do not change the design.</span>
+                  </span>
+                </label>
+                {err?.consent && (
+                  <p role="alert" className="t-small text-error">
+                    {err.consent}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <Field id={`${uid}-details`} label={type === "printfile" && printFile && isImageFileName(printFile.name) ? "What should we make from this picture?" : copy.detailsLabel} required={type !== "printfile" || (!!printFile && isImageFileName(printFile.name))} optional={type === "printfile" && !(printFile && isImageFileName(printFile.name))} error={err?.details}>
               <textarea
                 id={`${uid}-details`}
                 name="details"
@@ -548,6 +681,7 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
               <input id={`${uid}-qty`} name="quantity" inputMode="numeric" defaultValue={values?.quantity} className={cn(input, "sm:max-w-[200px]")} />
             </Field>
 
+            {type !== "printfile" && (
             <div>
               <p className="mb-2 t-label text-ink">
                 Photos or a sketch <span className="font-normal text-graphite">(optional)</span>
@@ -587,6 +721,7 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
                 {photoNote ?? `Up to ${MAX_PHOTOS}. They are made smaller on your phone before sending.`}
               </p>
             </div>
+            )}
           </>
         )}
       </div>
@@ -655,7 +790,7 @@ function CustomOrderFormInner({ whatsappNumber, onReset }: { whatsappNumber?: st
           </Button>
         )}
       </div>
-      <p aria-live="polite" className="mt-3 text-right t-small text-graphite">
+      <p aria-live="polite" className="mt-3 text-center t-small text-graphite">
         {!canContinue
           ? here.includes("type")
             ? "Choose one option above to continue."

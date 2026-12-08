@@ -6,6 +6,7 @@
 */
 
 export const REQUEST_TYPES = [
+  { key: "printfile", label: "Print my file" },
   { key: "drawers", label: "Custom-fit drawers" },
   { key: "personalised", label: "Personalisation" },
   { key: "business", label: "Business order" },
@@ -23,9 +24,37 @@ export type RequestFields = {
   details: string;
   size: string;
   quantity: string;
+  /** Print-file requests only. */
+  colour: string;
+  fileUrl: string;
+  fileName: string;
+  consent: string;
 };
 
 export type FieldErrors = Partial<Record<keyof RequestFields, string>>;
+
+/** Print files go straight to file storage from the browser, so they can be large. */
+export const PRINT_FILE_EXTENSIONS = [".stl", ".3mf", ".obj", ".step", ".stp", ".jpg", ".jpeg", ".png"] as const;
+export const MAX_PRINT_FILE_BYTES = 100 * 1024 * 1024;
+export const PRINT_COLOURS = ["White", "Black", "Grey", "Red", "Green", "Blue", "Other (tell us below)"] as const;
+
+/** A picture or logo, not a 3D file. It has to be turned into a 3D design first. */
+export const isImageFileName = (name: string) => /\.(jpe?g|png)$/i.test(name);
+
+export const isPrintFileName = (name: string) => PRINT_FILE_EXTENSIONS.some((e) => name.toLowerCase().endsWith(e));
+
+/** True when file storage is set up. Without it the "Print my file" choice is not offered. */
+export const isPrintFileUploadReady = (env: Record<string, string | undefined> = process.env) => !!env.BLOB_READ_WRITE_TOKEN;
+
+/** Only links to our own file storage are accepted, so nobody can slip another link into the email. */
+export const isOwnFileUrl = (url: string) => {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && u.hostname.endsWith(".public.blob.vercel-storage.com") && u.pathname.startsWith("/print-files/");
+  } catch {
+    return false;
+  }
+};
 
 export const MAX_PHOTOS = 3;
 /** Each photo is shrunk in the browser before upload. This is the server's ceiling. */
@@ -46,6 +75,10 @@ export function readFields(get: (name: string) => unknown): RequestFields {
     details: text(get("details"), 2000),
     size: text(get("size"), 200),
     quantity: text(get("quantity"), 40),
+    colour: text(get("colour"), 40),
+    fileUrl: text(get("fileUrl"), 500),
+    fileName: text(get("fileName"), 120),
+    consent: get("consent") === "yes" ? "yes" : "",
   };
 }
 
@@ -57,7 +90,12 @@ export function validateFields(f: RequestFields): FieldErrors {
   if (!/^\d{10,15}$/.test(digits)) e.phone = "Enter a phone number with 10 to 15 digits.";
   if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email)) e.email = "Check the email address.";
   if (f.city.length < 2) e.city = "Enter your city.";
-  if (f.details.length < 10) e.details = "Tell us a little more, at least a sentence.";
+  if (f.type === "printfile") {
+    if (!isOwnFileUrl(f.fileUrl)) e.fileUrl = "Add your print file.";
+    if (!f.colour) e.colour = "Choose a colour.";
+    if (!f.consent) e.consent = "Please confirm this file is yours to print.";
+    if (isImageFileName(f.fileName || f.fileUrl) && f.details.length < 10) e.details = "Tell us what you want made from this picture.";
+  } else if (f.details.length < 10) e.details = "Tell us a little more, at least a sentence.";
   if (f.type === "drawers" && f.size.length < 3) e.size = "Add the inside size of the drawer.";
   return e;
 }
@@ -93,6 +131,13 @@ export function buildEmail(id: string, f: RequestFields, photoCount: number) {
     ["Quantity", f.quantity || "Not given"],
     ["Size", f.size || "Not given"],
     ["Photos", photoCount ? `${photoCount} attached` : "None"],
+    ...(f.type === "printfile"
+      ? ([
+          ["Colour", f.colour],
+          ["File", f.fileName || "Print file"],
+          ["File link", f.fileUrl],
+        ] as Array<[string, string]>)
+      : []),
   ];
   const subject = `[${id}] ${typeLabel(f.type)} from ${f.name} (${f.city})`;
   const wa = `https://wa.me/${whatsappDigits(f.phone)}`;
@@ -108,13 +153,14 @@ export function buildEmail(id: string, f: RequestFields, photoCount: number) {
       .join("") +
     `</table>` +
     `<h3 style="margin:20px 0 6px">Details</h3>` +
-    `<p style="white-space:pre-wrap;margin:0">${escapeHtml(f.details)}</p>` +
+    `<p style="white-space:pre-wrap;margin:0">${escapeHtml(f.details || "None")}</p>` +
+    (f.type === "printfile" ? `<p style="margin:16px 0 0"><a href="${escapeHtml(f.fileUrl)}">Download the print file</a></p>` : "") +
     `<p style="margin:20px 0 0"><a href="${wa}">Reply on WhatsApp</a></p>` +
     `</div>`;
   const plain =
     `New custom order request ${id}\n\n` +
     rows.map(([k, v]) => `${k}: ${v}`).join("\n") +
-    `\n\nDetails:\n${f.details}\n\nReply on WhatsApp: ${wa}\n`;
+    `\n\nDetails:\n${f.details || "None"}\n\nReply on WhatsApp: ${wa}\n`;
   return { subject, html, text: plain };
 }
 

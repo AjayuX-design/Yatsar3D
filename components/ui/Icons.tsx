@@ -13,6 +13,7 @@ export {
   Box,
   Briefcase,
   Camera,
+  FileUp,
   Check,
   ChevronDown,
   Clock,
