@@ -8,10 +8,10 @@ Mobile-first Next.js 16 storefront for yatsar3d.com (Hyderabad). App Router, `ca
 - End commit messages with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - Never commit `.env*`, `app/preview/*`, or loose images in the project root.
 - Plain simple English. **No em dashes** anywhere (code comments, copy, replies).
-- Never mention what the products are made of to customers (no "filament", "PLA", etc.).
+- Never say "filament" or name a material like "PLA" to customers. Never put PLA or plastic in a product title or SEO title. The word "plastic" is fine in a description.
 - Never touch the old medmeal.in site or any unrelated project.
 - Never enter real credentials or make real payments or orders. Shopify admin and Razorpay changes are done by the owner, so give steps instead.
-- The connected Shopify MCP belongs to the Veronaa store. Never use it for Yatsar.
+- The Shopify MCP is connected to the Yatsar 3D store (wajuup-i0.myshopify.com). Check `store_info` before any write, since it was once connected to the Veronaa store. Read first. Ask the owner before changing prices, product status or settings, and never delete.
 
 ## Code rules
 - Tailwind cannot see class names built from template strings. Use literal class strings and the theme tokens in `app/globals.css` (kiln, ink, mist, line, moss, error, and so on). Do not add colours.
